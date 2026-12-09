@@ -186,7 +186,15 @@ const bshown=VOICES.map((v,i)=>isOn(i)?fracOf(i):0);
 const TRAY=[[50,440],[112,440],[174,440]];
 const SW={lx:236,x0:288,min:22,max:150},SP={lx:452,cx:608,min:7,max:70};
 const SWING={x:458,y:468};
-function stickerSlots(i){const hy=handleY(bshown[i]);const list=TYPES.filter(t=>fx(i,t));const y=hy+HH/2+15;const x0=colX(i)-(list.length-1)*10;return list.map((t,k)=>({t,x:x0+k*20,y}));}
+// Under a bar's handle: its stickers in a row, then a + (while it has fewer than three)
+// that opens a small menu. Hovering a bar shows an x on each of its stickers.
+let menu=null,hoverCol=-1;
+function slotRow(i){const hy=handleY(bshown[i]);const list=TYPES.filter(t=>fx(i,t));const n=list.length+(list.length<3?1:0);const y=hy+HH/2+15;const x0=colX(i)-(n-1)*10;
+  return {stickers:list.map((t,k)=>({t,x:x0+k*20,y})),plus:list.length<3?{x:x0+list.length*20,y}:null};}
+function stickerSlots(i){return slotRow(i).stickers;}
+const showTools=i=>(hoverCol===i&&!drag)||(menu&&menu.i===i);
+const MW=118,MRH=28;
+function menuBox(){if(!menu)return null;const p=slotRow(menu.i).plus||slotRow(menu.i).stickers.slice(-1)[0];const h=TYPES.length*MRH+8;let x=clamp(p.x-MW/2,8,W-8-MW),y=p.y+14;if(y+h>H-8)y=p.y-14-h;return{x,y,w:MW,h};}
 function presetKeys(cb){g.font=`700 12.5px ${FONT}`;let x=W-24;for(let k=PRESETS.length-1;k>=0;k--){const w=g.measureText(PRESETS[k].n).width+20;x-=w;cb(PRESETS[k],x,22,w,24);x-=6;}}
 
 function drawFrontInk(){
@@ -235,11 +243,26 @@ function drawFrontCrisp(){
   VOICES.forEach((v,i)=>{const hy=handleY(bshown[i]);const dragging=drag&&drag.kind==='bar'&&drag.last===i;
     text(dragging?String(stopOf(i)):FEET[i],colX(i),hy+4.5,FEET[i]==='Ghost'&&!dragging?11:13,isOn(i)?'#FFFFFF':t.ink2,'center',800);});
   TRAY.forEach((p,k)=>text(STK[TYPES[k]].n,p[0],p[1]+36,12,t.ink2,'center',700));
+  drawStickerTools();
   text('Swell',SW.lx,445,14,t.ink,'left',700);text(P.swell.t,SW.x0+SW.min/2,472,11.5,t.ink2,'left',600);
   text('Spread',SP.lx,445,14,t.ink,'left',700);text(spread()<0.02?'centre':P.spread.t,SP.cx,472,11.5,t.ink2,'center',600);
   text('L',SP.cx-SP.max-14,445,11,t.ink2,'center',700);text('R',SP.cx+SP.max+14,445,11,t.ink2,'center',700);
   text('Swing',SWING.x+12,SWING.y+0.5,12,swingOn()?t.ink:t.ink2,'left',700);
 }
+
+function drawStickerTools(){const t=T();
+  VOICES.forEach((v,i)=>{if(!showTools(i))return;const r=slotRow(i);
+    r.stickers.forEach(s=>{const bx=s.x+8,by=s.y-8;g.fillStyle=t.card;g.beginPath();g.arc(bx,by,5.5,0,7);g.fill();g.strokeStyle=t.hair;g.lineWidth=1;g.stroke();
+      g.strokeStyle=t.ink2;g.lineWidth=1.4;g.lineCap='round';g.beginPath();g.moveTo(bx-2,by-2);g.lineTo(bx+2,by+2);g.moveTo(bx+2,by-2);g.lineTo(bx-2,by+2);g.stroke();});
+    if(r.plus){const {x,y}=r.plus;const open=menu&&menu.i===i;g.save();g.fillStyle=open?rgba('#2A78D6',0.18):t.card;g.beginPath();g.arc(x,y,9,0,7);g.fill();if(!open)g.setLineDash([2.5,2.5]);g.strokeStyle=open?'#2A78D6':t.ink2;g.lineWidth=1.3;g.stroke();g.restore();
+      g.strokeStyle=open?'#2A78D6':t.ink2;g.lineWidth=1.6;g.lineCap='round';g.beginPath();g.moveTo(x-4,y);g.lineTo(x+4,y);g.moveTo(x,y-4);g.lineTo(x,y+4);g.stroke();}});
+  const b=menuBox();if(!b)return;
+  g.save();g.shadowColor='rgba(0,0,0,.18)';g.shadowBlur=14;g.shadowOffsetY=4;g.fillStyle=t.card;g.beginPath();g.roundRect(b.x,b.y,b.w,b.h,10);g.fill();g.restore();
+  g.strokeStyle=t.hair;g.lineWidth=1;g.beginPath();g.roundRect(b.x,b.y,b.w,b.h,10);g.stroke();
+  TYPES.forEach((tp,k)=>{const cy=b.y+4+k*MRH+MRH/2,on=fx(menu.i,tp);if(menu.hover===k){g.fillStyle=rgba('#2A78D6',0.12);g.beginPath();g.roundRect(b.x+4,cy-MRH/2+1,b.w-8,MRH-2,7);g.fill();}
+    sticker(tp,b.x+18,cy,9.5,0);text(STK[tp].n,b.x+34,cy+4.5,13,on?t.ink2:t.ink,'left',700);
+    if(on){g.strokeStyle=t.ink2;g.lineWidth=1.8;g.lineCap='round';g.beginPath();g.moveTo(b.x+b.w-24,cy);g.lineTo(b.x+b.w-20,cy+4);g.lineTo(b.x+b.w-13,cy-4);g.stroke();}});}
+function menuRowAt(x,y){const b=menuBox();if(!b||x<b.x||x>b.x+b.w||y<b.y||y>b.y+b.h)return -1;return clamp(Math.floor((y-b.y-4)/MRH),0,TYPES.length-1);}
 
 /* ---------- back geometry (unchanged rows) ---------- */
 const Y0=78,RH=36;
@@ -283,7 +306,11 @@ const dist=(a,b,x,y)=>Math.hypot(a-x,b-y);
 function colAt(x){const i=Math.round((x-COL0)/COLW);return i>=0&&i<VOICES.length&&Math.abs(x-colX(i))<COLW/2?i:-1;}
 const ZT=RAIL-6,ZB=RAIL+MAXL+HH+6;
 function hitFront(x,y){
+  if(menu){const k=menuRowAt(x,y);return k>=0?{kind:'menuPick',k}:{kind:'menuClose'};}
   if(dist(FLIP[0],FLIP[1]+28,x,y)<18)return{kind:'flip'};
+  for(let i=0;i<VOICES.length;i++){if(!showTools(i))continue;const r=slotRow(i);
+    for(const s of r.stickers)if(dist(s.x+8,s.y-8,x,y)<7)return{kind:'unstick',i,t:s.t};
+    if(r.plus&&dist(r.plus.x,r.plus.y,x,y)<11)return{kind:'plus',i};}
   let pk=null;g=front.getContext('2d');presetKeys((p,px,py,w,h)=>{if(x>=px&&x<=px+w&&y>=py-3&&y<=py+h+3)pk=p;});if(pk)return{kind:'preset',p:pk};
   for(let k=0;k<3;k++)if(dist(TRAY[k][0],TRAY[k][1],x,y)<24)return{kind:'sticker',type:TYPES[k]};
   if(y>458&&y<478&&x>=SWING.x-10&&x<=SWING.x+52)return{kind:'swing'};
@@ -308,6 +335,10 @@ function applyPreset(p){VOICES.forEach((v,i)=>setStop(i,+p.code[i]));endAll();}
 function setLevel(i,l){const id=VOICES[i].id;begin(id);setN(id,l);shown[i]=l;}   // the back's level rows
 front.addEventListener('pointerdown',e=>{const [x,y]=pos(e,front);const h=hitFront(x,y);if(!h)return;e.preventDefault();
   if(h.kind==='flip'){doFlip();return;}
+  if(h.kind==='menuClose'){menu=null;return;}
+  if(h.kind==='menuPick'){const tp=TYPES[h.k];if(!fx(menu.i,tp))tap(VOICES[menu.i].id+'_'+tp,1);menu=null;return;}
+  if(h.kind==='unstick'){tap(VOICES[h.i].id+'_'+h.t,0);return;}
+  if(h.kind==='plus'){menu={i:h.i,hover:-1};return;}
   if(h.kind==='preset'){const keep=bshown.slice();applyPreset(h.p);keep.forEach((b,i)=>bshown[i]=b);return;}
   if(h.kind==='swing'){tap('swing',swingOn()?0:1);return;}
   front.setPointerCapture(e.pointerId);drag={...h,x,y,sx:x,sy:y,px:x,py:y,moved:false,touched:new Set(),last:h.i!=null?h.i:-1};
@@ -316,10 +347,13 @@ front.addEventListener('pointerdown',e=>{const [x,y]=pos(e,front);const h=hitFro
   if(h.kind==='spread')setSpread(x);
 });
 front.addEventListener('pointermove',e=>{const [x,y]=pos(e,front);
-  if(!drag){const h=hitFront(x,y);front.style.cursor=h?(h.kind==='preset'||h.kind==='flip'||h.kind==='swing'?'pointer':(h.kind==='handle'||h.kind==='bar'?'ns-resize':'grab')):'default';hoverRow=h&&(h.kind==='bar'||h.kind==='handle')?h.i:-1;return;}
+  if(!drag){if(menu){menu.hover=menuRowAt(x,y);front.style.cursor=menu.hover>=0?'pointer':'default';return;}
+    const c=colAt(x);hoverCol=c>=0&&y>=ZT&&y<=ZB+50?c:-1;
+    const h=hitFront(x,y);front.style.cursor=h?(h.kind==='preset'||h.kind==='flip'||h.kind==='swing'||h.kind==='plus'||h.kind==='unstick'?'pointer':(h.kind==='handle'||h.kind==='bar'?'ns-resize':'grab')):'default';hoverRow=h&&(h.kind==='bar'||h.kind==='handle')?h.i:-1;return;}
   drag.x=x;drag.y=y;if(!drag.moved&&Math.hypot(x-drag.sx,y-drag.sy)>4){drag.moved=true;if(drag.kind==='handle'){drag.kind='bar';drag.touched.add(drag.i);}}
   if(drag.kind==='bar')barDrag(x,y);if(drag.kind==='swell')setSwell(x);if(drag.kind==='spread')setSpread(x);});
-front.addEventListener('pointerleave',()=>{if(!drag)hoverRow=-1;});
+front.addEventListener('pointerleave',()=>{if(!drag){hoverRow=-1;if(!menu)hoverCol=-1;}});
+window.addEventListener('keydown',e=>{if(e.key==='Escape')menu=null;});
 function finishFront(){if(!drag)return;const d=drag;drag=null;
   if(d.kind==='handle'&&!d.moved){const id=VOICES[d.i].id+'_on';tap(id,isOn(d.i)?0:1);}
   if(d.kind==='sticker'&&d.moved){if(d.fromRow!=null)tap(VOICES[d.fromRow].id+'_'+d.type,0);const i=colAt(d.x);if(i>=0&&d.y>ZT-30&&d.y<ZB+40)tap(VOICES[i].id+'_'+d.type,1);}
