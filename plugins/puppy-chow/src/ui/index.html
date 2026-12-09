@@ -179,22 +179,23 @@ const PRESETS=[
   {n:'Choir',     code:'066806404'},
   {n:'Haunted',   code:'500600058'}
 ];
-const COL0=76,COLW=71,SHAFT=24,STEPH=30,MAXL=8*STEPH,HW=46,HH=26,RAIL=104;
+const COL0=76,COLW=71,SHAFT=24,STEPH=26,MAXL=8*STEPH,HW=46,HH=26,RAIL=96;
 const colX=i=>COL0+i*COLW;
 const handleY=f=>RAIL+f*MAXL+HH/2+1;
 const bshown=VOICES.map((v,i)=>isOn(i)?fracOf(i):0);
 const TRAY=[[50,440],[112,440],[174,440]];
 const SW={lx:236,x0:288,min:22,max:150},SP={lx:452,cx:608,min:7,max:70};
 const SWING={x:458,y:468};
-// Under a bar's handle: its stickers in a row, then a + (while it has fewer than three)
+// Under a bar's handle: its stickers in a chain, top to bottom, then a + (while it has fewer than three)
 // that opens a small menu. Hovering a bar shows an x on each of its stickers.
 let menu=null,hoverCol=-1;
-function slotRow(i){const hy=handleY(bshown[i]);const list=TYPES.filter(t=>fx(i,t));const n=list.length+(list.length<3?1:0);const y=hy+HH/2+15;const x0=colX(i)-(n-1)*10;
-  return {stickers:list.map((t,k)=>({t,x:x0+k*20,y})),plus:list.length<3?{x:x0+list.length*20,y}:null};}
+const CHAIN=20;
+function slotRow(i){const hy=handleY(bshown[i]);const list=TYPES.filter(t=>fx(i,t));const y0=hy+HH/2+12,x=colX(i);
+  return {stickers:list.map((t,k)=>({t,x,y:y0+k*CHAIN})),plus:list.length<3?{x,y:y0+list.length*CHAIN}:null};}
 function stickerSlots(i){return slotRow(i).stickers;}
 const showTools=i=>(hoverCol===i&&!drag)||(menu&&menu.i===i);
 const MW=118,MRH=28;
-function menuBox(){if(!menu)return null;const p=slotRow(menu.i).plus||slotRow(menu.i).stickers.slice(-1)[0];const h=TYPES.length*MRH+8;let x=clamp(p.x-MW/2,8,W-8-MW),y=p.y+14;if(y+h>H-8)y=p.y-14-h;return{x,y,w:MW,h};}
+function menuBox(){if(!menu)return null;const p=slotRow(menu.i).plus||slotRow(menu.i).stickers.slice(-1)[0];const h=TYPES.length*MRH+8;let x=p.x+16;if(x+MW>W-8)x=p.x-16-MW;const y=clamp(p.y-h/2,8,H-8-h);return{x,y,w:MW,h};}
 function presetKeys(cb){g.font=`700 12.5px ${FONT}`;let x=W-24;for(let k=PRESETS.length-1;k>=0;k--){const w=g.measureText(PRESETS[k].n).width+20;x-=w;cb(PRESETS[k],x,22,w,24);x-=6;}}
 
 function drawFrontInk(){

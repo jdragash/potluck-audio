@@ -15,7 +15,8 @@ between 0.x versions.
   organ registration under the name (060 8 06000 by default), and six preset keys set
   the bars in one tap. Stickers ride under a bar's handle. The back is unchanged.
 - Stickers without dragging (experiment): hover a bar and tap the + under its handle to
-  pick Fuzz, Crush or Shimmer from a small menu; they stack in a row, and each shows an x
+  pick Fuzz, Crush or Shimmer from a small menu; they chain down under the handle with
+  the + at the end, and each shows an x
   to peel it off. Dragging from the tray still works.
 - Moved into the Potluck Audio repo (`plugins/puppy-chow/`). No change to the sound,
   the interface, the plugin codes or saved settings. Releases are now tagged
