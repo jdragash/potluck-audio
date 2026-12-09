@@ -6,6 +6,14 @@ between 0.x versions.
 
 ## Unreleased
 
+- Drawbar front (experiment, 0.5.0 test builds): the nine voices are organ-style drawbars
+  hanging from a rail, lowest on the left, named by footage (32', 16', 10⅔', 8' = your
+  guitar, 5⅓', 4', 2⅔', 2', Ghost = Overtones). Pull a bar down to bring a voice in; it
+  clicks into stops 0 to 8, 3 dB apart (8 = 0 dB, 6 = -6 dB, 1 = -21 dB). Drag sideways
+  across the bars to set several at once. Tap a handle to push the bar in (off, with a
+  dashed outline of where it was) and again to bring it back. The setting reads as an
+  organ registration under the name (060 8 06000 by default), and six preset keys set
+  the bars in one tap. Stickers ride under a bar's handle. The back is unchanged.
 - Moved into the Potluck Audio repo (`plugins/puppy-chow/`). No change to the sound,
   the interface, the plugin codes or saved settings. Releases are now tagged
   `puppy-chow-vX.Y.Z`.

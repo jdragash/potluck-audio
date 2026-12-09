@@ -1,6 +1,6 @@
 # Puppy Chow: a polyphonic octave pedal. Built from the repo root's CMakeLists.txt.
 # The version here is the plugin's version; releases are tagged puppy-chow-vX.Y.Z.
-project(PuppyChow VERSION 0.4.0 LANGUAGES C CXX)
+project(PuppyChow VERSION 0.5.0 LANGUAGES C CXX)
 
 # AU codes, bundle id and parameter ids must never change, or saved sessions
 # and presets stop finding the plugin and its settings.
